@@ -186,7 +186,7 @@ public final class LightController: ObservableObject {
     private func pollLoop() async {
         while !Task.isCancelled {
             await refreshDevicePresence(force: false)
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            try? await Task.sleep(for: .seconds(1), tolerance: .seconds(1))
         }
     }
 
@@ -201,14 +201,15 @@ public final class LightController: ObservableObject {
         guard let discovered = DeviceDiscovery.discoverPreferred() else {
             connectedDevice = nil
             deviceInfo = nil
-            status = .error(DeviceTransportError.deviceNotFound.localizedDescription)
+            // Assigning `status` redraws the menu bar icon, even when the value is the same.
+            let missing = ConnectionStatus.error(DeviceTransportError.deviceNotFound.localizedDescription)
+            if status != missing { status = missing }
             return
         }
 
         if !force,
            connectedDevice == discovered,
            case .connected = status {
-            status = .connected(discovered)
             return
         }
 
